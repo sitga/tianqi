@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>天气预报应用</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        sunny: {
+                            bg: '#87CEEB',
+                            card: '#E0F4FF',
+                            accent: '#FFB347'
+                        },
+                        cloudy: {
+                            bg: '#B0C4DE',
+                            card: '#D3E0EA',
+                            accent: '#708090'
+                        },
+                        rainy: {
+                            bg: '#4A6FA5',
+                            card: '#C9D8E8',
+                            accent: '#2E5984'
+                        },
+                        snowy: {
+                            bg: '#E8F0F8',
+                            card: '#F5F9FC',
+                            accent: '#A9C4EB'
+                        }
+                    },
+                    animation: {
+                        'fade-in': 'fadeIn 0.5s ease-in-out',
+                        'slide-up': 'slideUp 0.4s ease-out',
+                        'float': 'float 3s ease-in-out infinite',
+                        'rain': 'rain 1s linear infinite',
+                        'snow': 'snow 2s linear infinite'
+                    },
+                    keyframes: {
+                        fadeIn: {
+                            '0%': { opacity: '0', transform: 'scale(0.95)' },
+                            '100%': { opacity: '1', transform: 'scale(1)' }
+                        },
+                        slideUp: {
+                            '0%': { opacity: '0', transform: 'translateY(20px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' }
+                        },
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-10px)' }
+                        },
+                        rain: {
+                            '0%': { transform: 'translateY(-10px)', opacity: '0' },
+                            '50%': { opacity: '1' },
+                            '100%': { transform: 'translateY(10px)', opacity: '0' }
+                        },
+                        snow: {
+                            '0%': { transform: 'translateY(-10px) rotate(0deg)', opacity: '0' },
+                            '50%': { opacity: '1' },
+                            '100%': { transform: 'translateY(10px) rotate(180deg)', opacity: '0' }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .bg-gradient-sunny {
+                background: linear-gradient(135deg, #87CEEB 0%, #FFE4B5 100%);
+            }
+            .bg-gradient-cloudy {
+                background: linear-gradient(135deg, #B0C4DE 0%, #778899 100%);
+            }
+            .bg-gradient-rainy {
+                background: linear-gradient(135deg, #4A6FA5 0%, #2E5984 100%);
+            }
+            .bg-gradient-snowy {
+                background: linear-gradient(135deg, #E8F0F8 0%, #B0C4DE 100%);
+            }
+            .weather-shadow {
+                box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+            }
+            .glass-effect {
+                backdrop-filter: blur(10px);
+                background: rgba(255, 255, 255, 0.25);
+            }
+        }
+    </style>
+</head>
+<body id="weather-body" class="min-h-screen bg-gradient-sunny transition-all duration-700 ease-in-out">
+    <div class="container mx-auto px-4 py-8 max-w-4xl">
+        <header class="text-center mb-8 animate-fade-in">
+            <h1 class="text-[clamp(2rem,5vw,3rem)] font-bold text-white drop-shadow-lg mb-2">
+                <i class="fa fa-cloud mr-3"></i>天气预报
+            </h1>
+            <p id="current-date" class="text-white/90 text-lg"></p>
+        </header>
+
+        <div class="mb-6 animate-slide-up" style="animation-delay: 0.1s">
+            <div class="glass-effect rounded-2xl p-4 weather-shadow">
+                <label class="block text-white font-semibold mb-2 text-lg">
+                    <i class="fa fa-map-marker mr-2"></i>选择城市
+                </label>
+                <select id="city-select" class="w-full p-4 rounded-xl border-0 text-lg font-medium bg-white/90 text-gray-700 shadow-lg focus:ring-4 focus:ring-white/50 outline-none cursor-pointer transition-all hover:bg-white">
+                    <option value="">请选择城市</option>
+                    <option value="beijing">北京</option>
+                    <option value="shanghai">上海</option>
+                    <option value="guangzhou">广州</option>
+                    <option value="shenzhen">深圳</option>
+                    <option value="hangzhou">杭州</option>
+                    <option value="chengdu">成都</option>
+                    <option value="xian">西安</option>
+                    <option value="haerbin">哈尔滨</option>
+                </select>
+            </div>
+        </div>
+
+        <div id="weather-card" class="hidden mb-6 animate-fade-in">
+            <div class="glass-effect rounded-3xl p-8 weather-shadow">
+                <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+                    <div class="text-center md:text-left">
+                        <h2 id="city-name" class="text-3xl font-bold text-white mb-1"></h2>
+                        <p id="weather-desc" class="text-white/80 text-xl"></p>
+                    </div>
+                    <div class="flex items-center justify-center">
+                        <div id="weather-icon" class="text-8xl text-white animate-float"></div>
+                    </div>
+                    <div class="text-center md:text-right">
+                        <div id="temperature" class="text-6xl font-bold text-white"></div>
+                        <div id="feels-like" class="text-white/80 text-lg mt-1"></div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-8">
+                    <div class="bg-white/30 rounded-2xl p-4 text-center hover:bg-white/40 transition-all hover:scale-105">
+                        <div class="text-3xl text-white mb-2">
+                            <i class="fa fa-tint"></i>
+                        </div>
+                        <div class="text-white/80 text-sm">湿度</div>
+                        <div id="humidity" class="text-2xl font-bold text-white"></div>
+                    </div>
+                    <div class="bg-white/30 rounded-2xl p-4 text-center hover:bg-white/40 transition-all hover:scale-105">
+                        <div class="text-3xl text-white mb-2">
+                            <i class="fa fa-location-arrow"></i>
+                        </div>
+                        <div class="text-white/80 text-sm">风向</div>
+                        <div id="wind-direction" class="text-2xl font-bold text-white"></div>
+                    </div>
+                    <div class="bg-white/30 rounded-2xl p-4 text-center hover:bg-white/40 transition-all hover:scale-105">
+                        <div class="text-3xl text-white mb-2">
+                            <i class="fa fa-thermometer-half"></i>
+                        </div>
+                        <div class="text-white/80 text-sm">最低温</div>
+                        <div id="temp-min" class="text-2xl font-bold text-white"></div>
+                    </div>
+                    <div class="bg-white/30 rounded-2xl p-4 text-center hover:bg-white/40 transition-all hover:scale-105">
+                        <div class="text-3xl text-white mb-2">
+                            <i class="fa fa-thermometer-full"></i>
+                        </div>
+                        <div class="text-white/80 text-sm">最高温</div>
+                        <div id="temp-max" class="text-2xl font-bold text-white"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="history-section" class="hidden animate-slide-up" style="animation-delay: 0.2s">
+            <div class="glass-effect rounded-2xl p-6 weather-shadow">
+                <h3 class="text-xl font-bold text-white mb-4">
+                    <i class="fa fa-history mr-2"></i>历史查询
+                </h3>
+                <div id="history-list" class="flex flex-wrap gap-3">
+                </div>
+            </div>
+        </div>
+
+        <div id="empty-state" class="animate-slide-up">
+            <div class="glass-effect rounded-3xl p-12 weather-shadow text-center">
+                <div class="text-6xl text-white/70 mb-4 animate-float">
+                    <i class="fa fa-map-o"></i>
+                </div>
+                <h3 class="text-2xl font-bold text-white mb-2">选择城市开始</h3>
+                <p class="text-white/70">从上方下拉框选择一个城市查看天气</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const weatherData = {
+            beijing: {
+                name: '北京',
+                weather: 'sunny',
+                weatherDesc: '晴朗',
+                temp: 22,
+                tempMin: 15,
+                tempMax: 26,
+                feelsLike: 20,
+                humidity: 45,
+                windDirection: '西北风 3级'
+            },
+            shanghai: {
+                name: '上海',
+                weather: 'cloudy',
+                weatherDesc: '多云',
+                temp: 26,
+                tempMin: 21,
+                tempMax: 29,
+                feelsLike: 28,
+                humidity: 72,
+                windDirection: '东南风 2级'
+            },
+            guangzhou: {
+                name: '广州',
+                weather: 'rainy',
+                weatherDesc: '小雨',
+                temp: 28,
+                tempMin: 25,
+                tempMax: 31,
+                feelsLike: 32,
+                humidity: 85,
+                windDirection: '南风 2级'
+            },
+            shenzhen: {
+                name: '深圳',
+                weather: 'rainy',
+                weatherDesc: '雷阵雨',
+                temp: 27,
+                tempMin: 24,
+                tempMax: 30,
+                feelsLike: 31,
+                humidity: 88,
+                windDirection: '西南风 3级'
+            },
+            hangzhou: {
+                name: '杭州',
+                weather: 'cloudy',
+                weatherDesc: '阴',
+                temp: 24,
+                tempMin: 19,
+                tempMax: 27,
+                feelsLike: 25,
+                humidity: 68,
+                windDirection: '东风 2级'
+            },
+            chengdu: {
+                name: '成都',
+                weather: 'cloudy',
+                weatherDesc: '多云间阴',
+                temp: 23,
+                tempMin: 18,
+                tempMax: 26,
+                feelsLike: 24,
+                humidity: 75,
+                windDirection: '东北风 1级'
+            },
+            xian: {
+                name: '西安',
+                weather: 'sunny',
+                weatherDesc: '晴',
+                temp: 25,
+                tempMin: 16,
+                tempMax: 29,
+                feelsLike: 23,
+                humidity: 50,
+                windDirection: '东北风 2级'
+            },
+            haerbin: {
+                name: '哈尔滨',
+                weather: 'snowy',
+                weatherDesc: '小雪',
+                temp: -2,
+                tempMin: -8,
+                tempMax: 1,
+                feelsLike: -6,
+                humidity: 65,
+                windDirection: '北风 4级'
+            }
+        };
+
+        const weatherIcons = {
+            sunny: '<i class="fa fa-sun-o text-yellow-300"></i>',
+            cloudy: '<i class="fa fa-cloud text-gray-300"></i>',
+            rainy: '<i class="fa fa-cloud-rain text-blue-300" style="animation: rain 1s linear infinite"></i>',
+            snowy: '<i class="fa fa-snowflake-o text-blue-100" style="animation: snow 2s linear infinite"></i>'
+        };
+
+        const weatherBgClasses = {
+            sunny: 'bg-gradient-sunny',
+            cloudy: 'bg-gradient-cloudy',
+            rainy: 'bg-gradient-rainy',
+            snowy: 'bg-gradient-snowy'
+        };
+
+        let searchHistory = JSON.parse(localStorage.getItem('weatherSearchHistory')) || [];
+
+        function init() {
+            updateCurrentDate();
+            setupEventListeners();
+            renderHistory();
+        }
+
+        function updateCurrentDate() {
+            const now = new Date();
+            const weekDays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+            const year = now.getFullYear();
+            const month = now.getMonth() + 1;
+            const day = now.getDate();
+            const weekDay = weekDays[now.getDay()];
+            document.getElementById('current-date').textContent = `${year}年${month}月${day}日 ${weekDay}`;
+        }
+
+        function setupEventListeners() {
+            document.getElementById('city-select').addEventListener('change', function(e) {
+                const cityId = e.target.value;
+                if (cityId) {
+                    showWeather(cityId);
+                    addToHistory(cityId);
+                }
+            });
+        }
+
+        function showWeather(cityId) {
+            const city = weatherData[cityId];
+            if (!city) return;
+
+            document.getElementById('empty-state').classList.add('hidden');
+            document.getElementById('weather-card').classList.remove('hidden');
+
+            const body = document.getElementById('weather-body');
+            Object.values(weatherBgClasses).forEach(cls => body.classList.remove(cls));
+            body.classList.add(weatherBgClasses[city.weather]);
+
+            document.getElementById('city-name').textContent = city.name;
+            document.getElementById('weather-desc').textContent = city.weatherDesc;
+            document.getElementById('weather-icon').innerHTML = weatherIcons[city.weather];
+            document.getElementById('temperature').textContent = `${city.temp}°C`;
+            document.getElementById('feels-like').textContent = `体感温度 ${city.feelsLike}°C`;
+            document.getElementById('humidity').textContent = `${city.humidity}%`;
+            document.getElementById('wind-direction').textContent = city.windDirection;
+            document.getElementById('temp-min').textContent = `${city.tempMin}°C`;
+            document.getElementById('temp-max').textContent = `${city.tempMax}°C`;
+
+            const weatherCard = document.getElementById('weather-card');
+            weatherCard.classList.remove('animate-fade-in');
+            void weatherCard.offsetWidth;
+            weatherCard.classList.add('animate-fade-in');
+        }
+
+        function addToHistory(cityId) {
+            searchHistory = searchHistory.filter(id => id !== cityId);
+            searchHistory.unshift(cityId);
+            if (searchHistory.length > 5) {
+                searchHistory = searchHistory.slice(0, 5);
+            }
+            localStorage.setItem('weatherSearchHistory', JSON.stringify(searchHistory));
+            renderHistory();
+        }
+
+        function renderHistory() {
+            const historySection = document.getElementById('history-section');
+            const historyList = document.getElementById('history-list');
+            
+            if (searchHistory.length === 0) {
+                historySection.classList.add('hidden');
+                return;
+            }
+
+            historySection.classList.remove('hidden');
+            historyList.innerHTML = '';
+
+            searchHistory.forEach(cityId => {
+                const city = weatherData[cityId];
+                if (!city) return;
+
+                const tag = document.createElement('button');
+                tag.className = 'px-4 py-2 bg-white/30 hover:bg-white/50 text-white rounded-full transition-all hover:scale-105 flex items-center gap-2';
+                tag.innerHTML = `
+                    <i class="fa fa-map-marker"></i>
+                    ${city.name}
+                `;
+                tag.addEventListener('click', () => {
+                    document.getElementById('city-select').value = cityId;
+                    showWeather(cityId);
+                });
+                historyList.appendChild(tag);
+            });
+        }
+
+        init();
+    </script>
+</body>
+</html>
